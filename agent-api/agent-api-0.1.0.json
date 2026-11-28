@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rusted Warfare PC1.15 Agent API 0.1.0",
+  "apiVersion": "0.1.0",
+  "$defs": {
+    "command": {
+      "type": "object",
+      "required": [
+        "worldEpoch",
+        "requestId",
+        "subjects",
+        "kind"
+      ],
+      "properties": {
+        "worldEpoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,96}$"
+        },
+        "subjects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          }
+        },
+        "kind": {
+          "enum": [
+            "move",
+            "stop",
+            "build",
+            "repair",
+            "set_attack_mode"
+          ]
+        },
+        "queuePolicy": {
+          "enum": [
+            "replace",
+            "append"
+          ],
+          "default": "replace"
+        },
+        "point": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "buildType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tech": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 127
+        },
+        "stance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "move",
+                  "build"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "point"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "build"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "buildType"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "repair"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "targetId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "set_attack_mode"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stance"
+            ]
+          }
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "required": [
+        "worldEpoch",
+        "requestId",
+        "actorId",
+        "actionId"
+      ],
+      "properties": {
+        "worldEpoch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "requestId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,96}$"
+        },
+        "actorId": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,18}$"
+        },
+        "actionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "point": {
+          "type": "object",
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "targetId": {
+          "type": "null"
+        },
+        "cancel": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "error",
+        "category",
+        "retryable",
+        "actorCapabilityLost",
+        "apiVersion"
+      ],
+      "properties": {
+        "error": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "enum": [
+            "temporary_capacity",
+            "native_condition",
+            "unsupported_route",
+            "world_lifecycle",
+            "access_or_unavailable",
+            "invalid_request"
+          ]
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "actorCapabilityLost": {
+          "const": false
+        },
+        "apiVersion": {
+          "const": "0.1.0"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/command"
+    },
+    {
+      "$ref": "#/$defs/action"
+    },
+    {
+      "$ref": "#/$defs/error"
+    }
+  ],
+  "description": "Native state/route predicates remain engine-thread checks. Schema is structural; normalization also rejects parameters unused by a command."
+}
